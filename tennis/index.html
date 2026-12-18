@@ -352,6 +352,7 @@ $('kd').onchange=()=>{if(S)leave();save();opts()};$('nick').onchange=save;
 /* ---------- online ----------
    Everything travels as presence: my position, plus my last few numbered events (toss, shot, ruling).
    Only one side can act at a time, so one shared counter keeps both pages in step. Coordinates are mirrored. */
+setInterval(()=>{if(document.hidden)try{netTick()}catch(e){}},400);
 let ready=true,S=null,seq=0,ev=[],rtt=120,seen=null,heard=0,echo=0,sent=0,gone=0,waiting=false;
 const num=(v,a,c)=>Number.isFinite(v)?cl(v,a,c):0,r3=v=>Math.round(v*1000)/1000,clean=v=>String(v??'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,14)||'Friend';
 const pres=o=>{room?.presence(o)?.catch?.(()=>{})},mine=()=>room?.peers().find(p=>p.sameTab),peer=id=>room?.peers().find(p=>p.peer===id);
@@ -373,7 +374,7 @@ async function host(){save();note='';S={st:'make',len:+val('ln')};opts();let id=
  S.st='host';linkUrl=location.href.split('#')[0]+'#'+id;pres({nm:clean($('nick').value),host:1,len:S.len,vs:null,go:0,ev:[]});opts()}
 async function joinRoom(){save();note='';S={st:'dial'};opts();const give=m=>{if(S&&S.st!=='match')oops(m)};try{pj=await openPeer()}catch(e){give('Couldn\u2019t connect. Check your internet connection and try again.');return}
  if(S?.st!=='dial'){teardown();return}net.me=pj.id;pj.on('error',e=>{if(e?.type==='peer-unavailable')give('That room has closed. Ask your friend for a new link.')});
- pres({nm:clean($('nick').value),host:null,len:3,vs:null,go:0,ev:[]});wire(pj.connect('clayt-'+code,{reliable:true,serialization:'json'}));setTimeout(()=>{if(S?.st==='dial')give('Couldn\u2019t reach the room. Ask your friend to check it\u2019s still open.')},15000)}
+ pres({nm:clean($('nick').value),host:null,len:3,vs:null,go:0,ev:[]});wire(pj.connect('clayt-'+code,{reliable:true,serialization:'json'}));setTimeout(()=>{if(S?.st==='dial')give('Couldn\u2019t reach the room. Ask your friend to check it\u2019s still open.')},30000)}
 function join(q){S={st:'join',opp:q.peer,len:q.presence.len===6?6:3,t:performance.now()};pres({vs:q.peer,go:0,ev:[]});opts()}
 function leave(){if(S?.st!=='match'&&code&&!linkUrl){}S=null;pres({host:null,vs:null,go:0,ev:[]});teardown();if(code&&!linkUrl){code=null;history.replaceState(null,'',location.pathname+location.search);opts()}linkUrl=''}
 function begin(o){const me=mine().peer;S={st:'match',opp:o.peer,k:1,first:me<o.peer,len:me<o.peer?S.len:(o.presence.len===6?6:3)};seq=0;ev=[];N=['You',clean(o.presence.nm)];if(N[1]==='You')N[1]='Friend';netStart()}
