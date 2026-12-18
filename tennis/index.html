@@ -352,7 +352,7 @@ $('kd').onchange=()=>{if(S)leave();save();opts()};$('nick').onchange=save;
 /* ---------- online ----------
    Everything travels as presence: my position, plus my last few numbered events (toss, shot, ruling).
    Only one side can act at a time, so one shared counter keeps both pages in step. Coordinates are mirrored. */
-setInterval(()=>{if(document.hidden)try{netTick()}catch(e){}},400);
+let lastNet=0;setInterval(()=>{if(performance.now()-lastNet>350)try{netTick()}catch(e){}},250);
 let ready=true,S=null,seq=0,ev=[],rtt=120,seen=null,heard=0,echo=0,sent=0,gone=0,waiting=false;
 const num=(v,a,c)=>Number.isFinite(v)?cl(v,a,c):0,r3=v=>Math.round(v*1000)/1000,clean=v=>String(v??'').replace(/[^\p{L}\p{N} ._'-]/gu,'').trim().slice(0,14)||'Friend';
 const pres=o=>{room?.presence(o)?.catch?.(()=>{})},mine=()=>room?.peers().find(p=>p.sameTab),peer=id=>room?.peers().find(p=>p.peer===id);
@@ -386,7 +386,7 @@ function apply(e){if(e.t==='T'){if(phase==='dead')setup();toss(P[1])}
   const p=P[1];p.side=b.x>=p.x?1:-1;p.anim={t:.08,over:b.serve||b.z>2.1};sHit(.7);tip('')}
  else if(e.t==='P'||e.t==='F'){const why=String(e.why).slice(0,24);e.t==='P'?point(e.w?0:1,why):doFault(why);if(Array.isArray(e.m)){const m=e.m.map(v=>num(v,0,999));M.p=[m[1],m[0]];M.g=[m[3],m[2]];M.srv=m[4]?0:1;M.tb=!!m[5];M.tb0=m[6]?0:1;M.over=!!m[7];hud()}}}
 function follow(p,dt){const o=seen;if(!o)return;const t=Math.min(.25,(performance.now()-heard+rtt/2)/1000),vx=-num(o.vx,-8,8),vy=-num(o.vy,-8,8),x=-num(o.x,-8,8)+vx*t,y=-num(o.y,0,17)+vy*t,k=Math.hypot(x-p.x,y-p.y)>4?1:1-Math.exp(-dt*13);p.x=lerp(p.x,x,k);p.y=Math.min(-1.2,lerp(p.y,y,k));p.vx=vx;p.vy=vy;p.run=Math.hypot(vx,vy);p.ph+=p.run*dt*2.3}
-function netTick(){if(!ready)return;const me=mine(),now=performance.now();if(!me)return;
+function netTick(){lastNet=performance.now();if(!ready)return;const me=mine(),now=performance.now();if(!me)return;
  if(!S){if(mode==='menu')lobby();return}
  if(S.st==='make')return;
  if(S.st==='dial'){const q=room.peers().find(p=>!p.sameTab&&p.presence.host&&p.presence.nm);if(q)join(q);return}
